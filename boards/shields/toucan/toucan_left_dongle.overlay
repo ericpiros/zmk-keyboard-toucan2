@@ -1,0 +1,9 @@
+#include "toucan_left.overlay"
+
+&trackpad_listener {
+    status = "disabled";
+};
+
+&trackpad_split {
+    status = "disabled";
+};
