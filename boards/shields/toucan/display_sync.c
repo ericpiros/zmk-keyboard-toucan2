@@ -37,7 +37,8 @@ static int toucan_display_sync_pressed(struct zmk_behavior_binding *binding,
     ARG_UNUSED(event);
 #if IS_ENABLED(CONFIG_ZMK_DISPLAY) && !IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
     zmk_nice_view_gem_sync_status(binding->param1 & 0xff, binding->param2,
-                                  (binding->param1 >> 8) & 0xff);
+                                  (binding->param1 >> 8) & 0xff,
+                                  (binding->param1 >> 16) & 0xff);
 #else
     ARG_UNUSED(binding);
 #endif
@@ -56,10 +57,11 @@ BEHAVIOR_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL,
 
 static bool status_snapshot_sent[ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT];
 
-static int toucan_display_sync_send(uint8_t source, uint32_t type, uint32_t value) {
+static int toucan_display_sync_send(uint8_t source, uint32_t type, uint32_t value,
+                                    uint8_t segment) {
     struct zmk_behavior_binding binding = {
         .behavior_dev = "toucan_display_sync",
-        .param1 = type | ((uint32_t)source << 8),
+        .param1 = type | ((uint32_t)source << 8) | ((uint32_t)segment << 16),
         .param2 = value,
     };
     struct zmk_behavior_binding_event event = {
@@ -77,7 +79,31 @@ static int toucan_display_sync_send(uint8_t source, uint32_t type, uint32_t valu
 
 static void toucan_display_sync_broadcast(uint32_t type, uint32_t value) {
     for (uint8_t source = 0; source < ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT; source++) {
-        toucan_display_sync_send(source, type, value);
+        toucan_display_sync_send(source, type, value, 0);
+    }
+}
+
+static void toucan_display_sync_layer_status(void) {
+    const uint8_t layer_index = zmk_keymap_highest_layer_active();
+    toucan_display_sync_broadcast(TOUCAN_DISPLAY_SYNC_LAYER, layer_index);
+
+    char layer_label[16] = {0};
+    const char *name = zmk_keymap_layer_name(zmk_keymap_layer_index_to_id(layer_index));
+    if (name != NULL) {
+        for (size_t i = 0; i < sizeof(layer_label) - 1 && name[i] != '\0'; i++) {
+            layer_label[i] = name[i];
+        }
+    }
+
+    for (uint8_t source = 0; source < ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT; source++) {
+        for (uint8_t segment = 0; segment < sizeof(layer_label) / sizeof(uint32_t); segment++) {
+            uint32_t value = 0;
+            for (uint8_t byte = 0; byte < sizeof(uint32_t); byte++) {
+                value |= (uint32_t)(uint8_t)layer_label[segment * sizeof(uint32_t) + byte]
+                         << (byte * 8);
+            }
+            toucan_display_sync_send(source, TOUCAN_DISPLAY_SYNC_LAYER_LABEL, value, segment);
+        }
     }
 }
 
@@ -91,7 +117,7 @@ static uint32_t toucan_display_output_state(void) {
 }
 
 static void toucan_display_sync_snapshot(void) {
-    toucan_display_sync_broadcast(TOUCAN_DISPLAY_SYNC_LAYER, zmk_keymap_highest_layer_active());
+    toucan_display_sync_layer_status();
     toucan_display_sync_broadcast(TOUCAN_DISPLAY_SYNC_OUTPUT, toucan_display_output_state());
 #if IS_ENABLED(CONFIG_ZMK_WPM)
     toucan_display_sync_broadcast(TOUCAN_DISPLAY_SYNC_WPM, zmk_wpm_get_state());
@@ -112,8 +138,7 @@ static void toucan_display_sync_snapshot(void) {
 
 static int toucan_display_sync_event_handler(const zmk_event_t *eh) {
     if (as_zmk_layer_state_changed(eh) != NULL) {
-        toucan_display_sync_broadcast(TOUCAN_DISPLAY_SYNC_LAYER,
-                                      zmk_keymap_highest_layer_active());
+        toucan_display_sync_layer_status();
     } else if (as_zmk_endpoint_changed(eh) != NULL ||
                as_zmk_ble_active_profile_changed(eh) != NULL) {
         toucan_display_sync_broadcast(TOUCAN_DISPLAY_SYNC_OUTPUT, toucan_display_output_state());

@@ -24,7 +24,7 @@ struct status_state {
     bool active_profile_connected;
     bool active_profile_bonded;
     uint8_t layer_index;
-    const char *layer_label;
+    char layer_label[16];
     bool connected;
 };
 

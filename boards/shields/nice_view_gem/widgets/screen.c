@@ -1,4 +1,5 @@
 #include <zephyr/kernel.h>
+#include <string.h>
 
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
@@ -320,7 +321,8 @@ int zmk_widget_screen_init(struct zmk_widget_screen *widget, lv_obj_t *parent) {
 
 lv_obj_t *zmk_widget_screen_obj(struct zmk_widget_screen *widget) { return widget->obj; }
 
-void zmk_nice_view_gem_sync_status(uint32_t type, uint32_t value, uint8_t target_source) {
+void zmk_nice_view_gem_sync_status(uint32_t type, uint32_t value, uint8_t target_source,
+                                   uint8_t segment) {
 #if IS_ENABLED(CONFIG_ZMK_SPLIT) && !IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
     struct zmk_widget_screen *widget;
 
@@ -328,6 +330,21 @@ void zmk_nice_view_gem_sync_status(uint32_t type, uint32_t value, uint8_t target
         switch (type) {
         case TOUCAN_DISPLAY_SYNC_LAYER:
             widget->state.layer_index = value;
+            break;
+        case TOUCAN_DISPLAY_SYNC_LAYER_LABEL:
+            if (segment >= sizeof(widget->state.layer_label) / sizeof(uint32_t)) {
+                LOG_WRN("Ignoring invalid Toucan layer label segment %u",
+                        (unsigned int)segment);
+                return;
+            }
+            if (segment == 0) {
+                memset(widget->state.layer_label, 0, sizeof(widget->state.layer_label));
+            }
+            for (uint8_t byte = 0; byte < sizeof(uint32_t); byte++) {
+                widget->state.layer_label[segment * sizeof(uint32_t) + byte] =
+                    (char)((value >> (byte * 8)) & 0xff);
+            }
+            widget->state.layer_label[sizeof(widget->state.layer_label) - 1] = '\0';
             break;
         case TOUCAN_DISPLAY_SYNC_OUTPUT:
             widget->state.selected_endpoint.transport = value & 0xff;
@@ -355,6 +372,7 @@ void zmk_nice_view_gem_sync_status(uint32_t type, uint32_t value, uint8_t target
     ARG_UNUSED(type);
     ARG_UNUSED(value);
     ARG_UNUSED(target_source);
+    ARG_UNUSED(segment);
 #endif
 }
 
