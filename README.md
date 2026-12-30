@@ -2,6 +2,20 @@
 
 [The beekeeb Toucan2 Keyboard](https://beekeeb.com/introducing-toucan2/) is a wireless split 42-key column‑stagger keyboard that a display and a trackpad, with an aggressive stagger on the pinky columns.
 
+# USB dongle
+
+The build includes an optional XIAO BLE USB dongle central. Flash the firmware
+artifact named `toucan_dongle` to the dongle, `toucan_left_dongle` to the left
+half, and the regular `toucan_right` artifact to the right half. The regular
+`toucan_left` artifact remains available for using the keyboard without a dongle.
+
+Before first pairing, flash `settings_reset` to the dongle and both halves, then
+flash their normal firmware. The dongle must be connected to the host for the
+keyboard to work in dongle mode.
+
+The left-half Nice!View remains active in dongle mode. Its layer, output/profile,
+WPM, and both half-battery indicators are synchronized from the dongle/other half.
+
 # Customizations
 
 - **Keymap**: [config/toucan.keymap](config/toucan.keymap)

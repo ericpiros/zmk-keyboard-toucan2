@@ -15,6 +15,35 @@ config ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY
 endif
 
 
+if SHIELD_TOUCAN_DONGLE
+
+config ZMK_KEYBOARD_NAME
+    default "Toucan Dongle"
+
+config ZMK_SPLIT_ROLE_CENTRAL
+    default y
+
+config ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS
+    default 2
+
+config ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING
+    default y
+
+config ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY
+    default y
+
+config TOUCAN_DISPLAY_SYNC
+    bool
+    default y
+
+config BT_MAX_CONN
+    default 7
+
+config BT_MAX_PAIRED
+    default 7
+
+endif
+
 
 if SHIELD_TOUCAN_LEFT || SHIELD_TOUCAN_RIGHT
 
@@ -29,5 +58,15 @@ config ZMK_POINTING
 
 config RGBLED_WIDGET_BATTERY_LEVEL_HIGH
     default 40
+
+endif
+
+if SHIELD_TOUCAN_DONGLE
+
+config ZMK_SPLIT
+    default y
+
+config ZMK_POINTING
+    default y
 
 endif

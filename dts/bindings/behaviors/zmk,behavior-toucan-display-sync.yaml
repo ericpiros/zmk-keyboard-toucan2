@@ -1,0 +1,4 @@
+description: Toucan split display status synchronization
+compatible: "zmk,behavior-toucan-display-sync"
+
+include: two_param.yaml
